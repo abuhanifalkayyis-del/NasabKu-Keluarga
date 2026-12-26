@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; media-src 'self' blob: https://*.supabase.co; font-src 'self' data:; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>NasabKu</title>
 <meta name="description" content="Dokumentasi silsilah dan komunitas keluarga.">
-<meta name="theme-color" content="#013A3F">
+<meta name="theme-color" content="#01342C">
 <meta name="color-scheme" content="light">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -21,13 +21,13 @@
 <body>
 <header class="top" id="top" hidden><div class="wrap">
   <button class="tb" id="back" aria-label="Kembali" hidden><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-  <span id="logo"></span>
-  <button class="who" id="switch"><b id="ttl"></b><small id="sub"></small></button>
+  <button class="brand" id="brand" aria-label="Ke beranda"><img src="icon-192.png" alt="" width="54" height="54"><span><b>Nasab<em>Ku</em></b><small>Silsilah Keluarga &amp; Nasab</small></span></button>
   <button class="tb" id="find" aria-label="Cari orang"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
   <button class="tb" id="bell" aria-label="Pemberitahuan"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.500 1.500h-15zM10 21h4"/></svg><i id="bcnt" hidden></i></button>
   <button class="tb tt" id="share" aria-label="Bagikan"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.500"/><circle cx="17.500" cy="5.500" r="2.500"/><circle cx="17.500" cy="18.500" r="2.500"/><path d="M8.300 10.800l7-4M8.300 13.200l7 4"/></svg></button>
   <button class="tb tt" id="full" aria-label="Layar penuh"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
 </div></header>
+<section class="hero" id="hero" hidden><div id="hart"></div><button class="fam" id="switch"><span class="fi" id="hic"></span><span class="ft"><b id="ttl"></b><small id="sub"></small></span></button></section>
 <div class="note" id="note" role="status" hidden></div>
 <main id="app"><div class="load"></div></main>
 <nav class="nav" id="nav" hidden>

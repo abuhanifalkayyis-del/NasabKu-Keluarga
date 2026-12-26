@@ -1,5 +1,5 @@
 /* NasabKu service worker. Naikkan VERSION setiap kali file aplikasi diubah. */
-const VERSION="nasabku-v1.5.0";
+const VERSION="nasabku-v1.6.0";
 const FILES=["./","index.html","style.css","app.js","genealogy.js","config.js","supabase.js","cytoscape.min.js","dagre.min.js","manifest.webmanifest","icon-192.png","icon-512.png","maskable-512.png","apple-touch-icon.png","favicon-32.png"];
 /* gambar tambahan: bila belum diunggah, aplikasi tetap bisa diperbarui */
 const EXTRA=["login-atas.webp","login-bawah.webp"];
