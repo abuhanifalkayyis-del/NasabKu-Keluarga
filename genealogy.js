@@ -25,7 +25,9 @@ function Genealogy(data,opt){
   /* "Ahmad bin Abdullah bin Hasan": garis ayah kandung */
   function nasab(id,max){const out=[],seen=new Set();let x=id;
     while(x&&!seen.has(x)&&out.length<(max||12)){seen.add(x);out.push(P.get(x));const f=parents(x).find(r=>r.parent_role==="father");x=f&&f.parent_person_id}
-    return out.map((p,i)=>i===0?p.full_name:(out[i-1].gender==="female"?"binti ":"bin ")+p.full_name).join(" ")}
+    /* nama yang sudah memuat "bin ..." dipotong agar tidak tertulis dua kali; yang teratas dibiarkan utuh */
+    const nm=(p,i)=>i===out.length-1?p.full_name:p.full_name.replace(/\s+(bin|binti|bt)\.?\s.*$/i,"");
+    return out.map((p,i)=>i===0?nm(p,0):(out[i-1].gender==="female"?"binti ":"bin ")+nm(p,i)).join(" ")}
   /* Himpunan orang untuk digambar + garis */
   function tree(id,mode,depth,limit){
     const gen=new Map([[id,0]]);
