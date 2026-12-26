@@ -113,6 +113,9 @@ jobs:
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
               <uses-permission android:name="android.permission.INTERNET" />
               <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+              <uses-permission android:name="android.permission.RECORD_AUDIO" />
+              <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+              <uses-feature android:name="android.hardware.microphone" android:required="false" />
               <uses-feature android:name="android.hardware.camera" android:required="false" />
 
               <queries>
@@ -153,7 +156,7 @@ jobs:
           cat > $P/app/src/main/res/values/styles.xml <<'EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <resources>
-              <color name="navy">#1C4A3A</color>
+              <color name="navy">#01342C</color>
               <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar">
                   <item name="android:colorPrimary">@color/navy</item>
                   <item name="android:colorPrimaryDark">@color/navy</item>
@@ -192,9 +195,11 @@ jobs:
           cat > $P/app/src/main/java/$PKG/MainActivity.java <<'EOF'
           package io.github.abuhanifalkayyis.nasabku;
 
+          import android.Manifest;
           import android.app.Activity;
           import android.content.ContentValues;
           import android.content.Intent;
+          import android.content.pm.PackageManager;
           import android.graphics.Color;
           import android.net.Uri;
           import android.os.Build;
@@ -203,6 +208,7 @@ jobs:
           import android.provider.MediaStore;
           import android.util.Base64;
           import android.webkit.JavascriptInterface;
+          import android.webkit.PermissionRequest;
           import android.webkit.ValueCallback;
           import android.webkit.WebChromeClient;
           import android.webkit.WebResourceError;
@@ -218,9 +224,11 @@ jobs:
           /** NasabKu: membuka aplikasi web dalam tampilan aplikasi Android (tanpa bilah alamat). */
           public class MainActivity extends Activity {
               private static final int REQ_FILE = 1;
+              private static final int REQ_MIC = 2;
+              private PermissionRequest micRequest;
               private static final String OFFLINE =
                   "<html><head><meta name='viewport' content='width=device-width,initial-scale=1'></head>"
-                  + "<body style='margin:0;font-family:sans-serif;background:#1c4a3a;color:#eaf4f8;display:flex;align-items:center;justify-content:center;height:100vh;text-align:center'>"
+                  + "<body style='margin:0;font-family:sans-serif;background:#01342c;color:#eaf4f8;display:flex;align-items:center;justify-content:center;height:100vh;text-align:center'>"
                   + "<div style='padding:24px'><h2>Tidak ada koneksi internet</h2>"
                   + "<p>Buka aplikasi sekali saat ada sinyal. Setelah itu data terakhir tetap bisa dilihat tanpa sinyal.</p>"
                   + "<button onclick=\"location.href='" + BuildConfig.APP_URL + "'\" style='font-size:18px;padding:12px 24px;border:0;border-radius:12px;background:#2c6e56;color:#fff'>Coba lagi</button>"
@@ -234,7 +242,7 @@ jobs:
               protected void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
                   web = new WebView(this);
-                  web.setBackgroundColor(Color.parseColor("#1c4a3a"));
+                  web.setBackgroundColor(Color.parseColor("#01342c"));
                   setContentView(web);
 
                   WebSettings s = web.getSettings();
@@ -267,12 +275,27 @@ jobs:
                   });
 
                   web.setWebChromeClient(new WebChromeClient() {
+                      /** Hanya mikrofon, dan hanya untuk alamat aplikasi ini (pesan suara). */
+                      @Override
+                      public void onPermissionRequest(final PermissionRequest request) {
+                          boolean mic = false;
+                          for (String r : request.getResources()) if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r)) mic = true;
+                          if (!mic || !BuildConfig.APP_HOST.equals(request.getOrigin().getHost())) { request.deny(); return; }
+                          if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                              request.grant(new String[] { PermissionRequest.RESOURCE_AUDIO_CAPTURE });
+                          } else {
+                              if (micRequest != null) micRequest.deny();
+                              micRequest = request;
+                              requestPermissions(new String[] { Manifest.permission.RECORD_AUDIO }, REQ_MIC);
+                          }
+                      }
+
                       @Override
                       public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
                           if (fileCallback != null) fileCallback.onReceiveValue(null);
                           fileCallback = callback;
                           Intent pick = params.createIntent();
-                          Intent chooser = Intent.createChooser(pick, "Pilih foto");
+                          Intent chooser = Intent.createChooser(pick, "Pilih file");
                           Intent camera = cameraIntent();
                           if (camera != null) chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[] { camera });
                           try {
@@ -314,6 +337,9 @@ jobs:
               /** Dipanggil aplikasi web untuk menyimpan cadangan, CSV, dan gambar silsilah ke folder Download. */
               private class Bridge {
                   @JavascriptInterface
+                  public boolean canRecord() { return true; }
+
+                  @JavascriptInterface
                   public boolean saveFile(String name, String mime, String base64) {
                       String safe = name.replaceAll("[^A-Za-z0-9._-]", "_");
                       try {
@@ -344,6 +370,18 @@ jobs:
                       try { getContentResolver().delete(cameraUri, null, null); } catch (Exception ignored) { }
                       cameraUri = null;
                   }
+              }
+
+              @Override
+              public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+                  super.onRequestPermissionsResult(requestCode, permissions, results);
+                  if (requestCode != REQ_MIC || micRequest == null) return;
+                  if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
+                      micRequest.grant(new String[] { PermissionRequest.RESOURCE_AUDIO_CAPTURE });
+                  } else {
+                      micRequest.deny();
+                  }
+                  micRequest = null;
               }
 
               @Override
@@ -413,7 +451,7 @@ jobs:
             d=${pair%%:*}; rest=${pair#*:}; legacy=${rest%%:*}; fg=${rest#*:}
             inner=$((fg * 86 / 100))
             convert icon-512.png -resize ${legacy}x${legacy} $R/mipmap-$d/ic_launcher.png
-            convert "$SRC" -resize ${inner}x${inner} -background "#1c4a3a" -gravity center -extent ${fg}x${fg} $R/mipmap-$d/ic_launcher_fg.png
+            convert "$SRC" -resize ${inner}x${inner} -background "#01342c" -gravity center -extent ${fg}x${fg} $R/mipmap-$d/ic_launcher_fg.png
           done
           ls -R $R | head -40
 
@@ -426,4 +464,39 @@ jobs:
           if [ -n "$KS_B64" ] && [ -n "$KS_PASS_SECRET" ]; then
             echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
             echo "KS_PASS=$KS_PASS_SECRET" >> "$GITHUB_ENV"
-            echo "KEY_NOTE=Ditandatangani dengan kunci tetap: bisa di
+            echo "KEY_NOTE=Ditandatangani dengan kunci tetap: bisa dipasang menimpa versi sebelumnya." >> "$GITHUB_ENV"
+          else
+            TMP_PASS=$(openssl rand -hex 16)
+            keytool -genkeypair -v -keystore "$RUNNER_TEMP/release.jks" -alias nasabku -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$TMP_PASS" -keypass "$TMP_PASS" -dname "CN=NasabKu, O=NasabKu, C=ID"
+            echo "::add-mask::$TMP_PASS"
+            echo "KS_PASS=$TMP_PASS" >> "$GITHUB_ENV"
+            echo "KEY_NOTE=Kunci sementara: untuk memasang versi berikutnya, hapus dulu aplikasi lama. Isi secret ANDROID_KEYSTORE_BASE64 dan ANDROID_KEYSTORE_PASSWORD agar update bisa langsung menimpa." >> "$GITHUB_ENV"
+          fi
+          echo "KS_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+
+      - name: Build APK
+        working-directory: android
+        run: gradle assembleRelease --no-daemon --stacktrace
+
+      - name: Terbitkan APK di Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          APK="NasabKu-${VERSION_NAME}.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "$APK"
+          TAG="apk-v${VERSION_NAME}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --clobber
+          else
+            gh release create "$TAG" "$APK" \
+              --title "NasabKu ${VERSION_NAME} (APK Android)" \
+              --notes "Unduh file ${APK} di bawah ini dari HP Android, lalu ketuk untuk memasang (izinkan Instal dari sumber tidak dikenal). ${KEY_NOTE}"
+          fi
+
+      - name: Simpan APK sebagai artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NasabKu-${{ env.VERSION_NAME }}
+          path: NasabKu-*.apk
